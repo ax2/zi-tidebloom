@@ -1,0 +1,12 @@
+.godot/
+.export/
+build/
+*.pck
+*.apk
+*.aab
+*.exe
+*.keystore
+*.jks
+*.tmp
+.env
+export_credentials.cfg
