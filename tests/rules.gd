@@ -61,6 +61,17 @@ func _init():
 		if i < 16: check(game.take(game.r.offers[0]), "gift exhaustion")
 		check(game.r.island == i+2 and game.r.phase == "play","endless")
 	check(game.book.found.size()==16 and game.book.marks.has(11),"collection")
+	game.calendar("2026-12-12")
+	var monday: int=game.book.week
+	var tasks:=game.contracts()
+	game.book.tasks=[17,5,tasks[2][1]-1]
+	game.r.hand=[tasks[0][2]*6,9,12+tasks[1][2]-1,1,2,3]
+	game.play([0,1,2])
+	check(game.book.tasks[0]==18 and game.book.tasks[1]==6 and game.book.stamps>=2,"weekly stamps")
+	game.calendar("2026-12-13")
+	check(game.book.week==monday and game.book.tasks[0]==18,"same week")
+	game.calendar("2026-12-14")
+	check(game.book.week==monday+7 and game.book.tasks==[0,0,0] and game.book.stamps>=2,"weekly reset")
 	var path := "user://unit-test-"
 	var store := Journal.new(path)
 	check(store.save(game),"save")

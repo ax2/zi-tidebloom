@@ -5,11 +5,46 @@ extends "res://core/almanac.gd"
 var book := {
 	"xp":0, "marks":[], "found":[], "best":0, "peak":0, "wins":0,
 	"cleared":0, "daily":"", "daily_best":0, "sound":true, "motion":true,
-	"ship":0, "level":0, "seen":false, "runs":0
+	"ship":0, "level":0, "seen":false, "runs":0,
+	"week":0, "tasks":[0,0,0], "stamps":0
 }
 var r := {}
 var saves := {"free":{}, "daily":{}}
 var slot := "free"
+
+# Monday-based weeks, using the local date supplied by the UI (no network clock).
+func calendar(day: String) -> void:
+	var days := floori(Time.get_unix_time_from_datetime_string(day+"T00:00:00") / 86400.0)
+	var monday := days - posmod(days+3,7)
+	if book.week != monday:
+		book.week = monday
+		book.tasks = [0,0,0]
+
+func contracts() -> Array:
+	var cycle := floori(book.week/7.0)
+	var kind := posmod(cycle,4)
+	var tail := posmod(cycle*5,6)+1
+	var combo := posmod(cycle,3)
+	return [
+		["打出「%s」牌"%SUITS[kind],18,kind],
+		["尾牌留 %d 点"%tail,6,tail],
+		[["打出顺子","打出同色","三色且两连"][combo],[5,5,4][combo],combo]
+	]
+
+func _progress(picks: Array, result: Dictionary) -> void:
+	if book.week == 0: return
+	var jobs := contracts()
+	var gained := [0,0,0]
+	for i in picks:
+		gained[0] += int(suit(r.hand[i])==jobs[0][2])
+	gained[1] = int(rank_of(r.echo)==jobs[1][2])
+	gained[2] = int([result.run,result.label in ["同色","同色顺子"],result.varied and result.full][jobs[2][2]])
+	for i in 3:
+		if book.tasks[i] >= jobs[i][1]: continue
+		book.tasks[i]=mini(jobs[i][1],book.tasks[i]+gained[i])
+		if book.tasks[i]==jobs[i][1]:
+			book.stamps+=1
+			_earn(15)
 
 func resume(key: String) -> void:
 	slot = key
@@ -65,7 +100,7 @@ func _arrive() -> void:
 
 func target() -> int:
 	var base: int = GOALS[mini(7, r.island - 1)] + maxi(0, r.island - 8) * 13
-	return base + r.level * (10 + r.island * 2)
+	return base + r.level * (8 + r.island * 2)
 
 static func suit(card: int) -> int:
 	return floori(card / 6.0)
@@ -178,6 +213,7 @@ func play(picks: Array) -> bool:
 	r.score += f.points
 	r.total += f.points
 	r.echo = r.hand[picks[2]]
+	_progress(picks,f)
 	r.peak = maxi(r.peak, f.points)
 	book.peak = maxi(book.peak, f.points)
 	book.best = maxi(book.best, r.total)
@@ -235,4 +271,3 @@ func take(id: int) -> bool:
 	r.island += 1
 	_arrive()
 	return true
-
